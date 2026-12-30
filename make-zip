@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Packs this folder into Security Breach: Fury's Rage.zip, with the original game, unpacked, in the folder Game,
+# for playing on another computer of yours:
+#   ./make-zip "Security Breach Fury's Rage.exe"|Game [FOLDER FOR THE ZIP]
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+title="Security Breach Fury's Rage"
+[ "$#" -ge 1 ] || { echo 'Usage: ./make-zip "Security Breach Fury'\''s Rage.exe"|Game [FOLDER]' >&2; exit 2; }
+from="$(realpath "$1")"
+to="$(realpath -m "${2:-$here/dist}")"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/zip/Game" "$work/zip/nix"
+
+if [ -f "$from" ]; then
+  from="$(dirname "$from")"
+fi
+
+# Only these files, unchanged; nothing else ends up in there by accident.
+add() { # SHA-256 NAME
+  if [ "$(sha256sum < "$from/$2" | cut -d' ' -f1)" != "$1" ]; then echo "make-zip: $2 is not the original file" >&2; exit 1; fi
+  mkdir -p "$(dirname "$work/zip/Game/$2")"
+  cp "$from/$2" "$work/zip/Game/$2"
+}
+add 6e569b077ad62933f149383bc162b833112850f4057bba8110b45b10bf798145 "Security Breach Fury's Rage.exe"
+chmod -R u+rwX,go+rX "$work/zip/Game"
+
+cd "$here"
+cp README.md LICENSE security-breach-furys-rage icon.png package.nix flake.nix flake.lock make-zip "$work/zip/"
+cp nix/module.nix "$work/zip/nix/"
+mkdir -p "$to"
+rm -f "$to/$title.zip"
+(cd "$work/zip" && zip -qr9 "$to/$title.zip" .)
+echo "$to/$title.zip"
