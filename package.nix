@@ -14,6 +14,7 @@
 , libnotify
 , p7zip
 , util-linux
+, xdotool
   # Where the game is kept, e.g. "$HOME/Games/SecurityBreachFurysRage".
   # null: ~/.local/share/security-breach-furys-rage
 , gameFolder ? null
@@ -29,7 +30,7 @@ let
   wrapperArgs = [
     "--set" "SECURITYBREACHFURYSRAGE_PACKAGED" "1"
     "--prefix" "PATH" ":" (lib.makeBinPath [
-      winePackage coreutils findutils gnugrep gnused libnotify p7zip util-linux
+      winePackage coreutils findutils gnugrep gnused libnotify p7zip util-linux xdotool
     ])
   ] ++ lib.optionals (gameFolder != null) [
     # Double quotes, so that $HOME in it works.
